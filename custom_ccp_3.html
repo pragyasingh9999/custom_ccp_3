@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>streamjs_outbound_call</title>
+  <script src="https://cdn.jsdelivr.net/npm/amazon-connect-streams/release/connect-streams-min.js"></script>
+  <style>
+    #container {
+      width: 400px;
+      height: 600px;
+      border: 1px solid #ccc;
+      margin-bottom: 10px;
+    }
+    input, button {
+      font-size: 16px;
+      padding: 8px;
+      margin-right: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>streamjs_outbound_call</h1>
+
+  <!-- CCP iframe container -->
+  <div id="container"></div>
+
+  <!-- Outbound call UI -->
+  <input type="text" id="phone" placeholder="Enter phone number" />
+  <button id="outbound-call-btn">Call</button>
+
+  <!-- Status display -->
+  <div id="status" style="margin-top:10px; font-weight: bold;"></div>
+
+  <script>
+    // Initialize CCP inside visible container div
+    connect.core.initCCP(document.getElementById('container'), {
+      ccpUrl: 'https://levi-ackerman10.my.connect.aws/ccp-v2', // Your CCP URL here
+      loginPopup: true,
+      region: 'us-east-1',
+      softphone: { allowFramedSoftphone: true }
+    });
+
+    let currentAgent = null;
+
+    // Get the agent object once CCP initialized and agent logged in
+    connect.agent(agent => {
+      currentAgent = agent;
+      document.getElementById('status').innerText = 'Agent ready: ' + agent.getName();
+    });
+
+    // Outbound call button click handler
+    document.getElementById('outbound-call-btn').onclick = () => {
+      const phone = document.getElementById('phone').value;
+      if (!phone) {
+        alert('Please enter a phone number');
+        return;
+      }
+      if (!currentAgent) {
+        document.getElementById('status').innerText = 'Agent not ready.';
+        return;
+      }
+      const queueARN = "arn:aws:connect:us-east-1:637423409462:instance/e2b684e3-fbef-46aa-9529-e98a596ae469/queue/f32d0877-dcf8-46e2-90df-bbab4d65085b"; // Replace with your actual queue ARN
+
+      currentAgent.connect(phone, {
+        queueARN,
+        success: () => {
+          document.getElementById('status').innerText = 'Call initiated to ' + phone;
+        },
+        failure: (err) => {
+          document.getElementById('status').innerText = 'Call failed: ' + JSON.stringify(err);
+        }
+      });
+    };
+  </script>
+</body>
+</html>
